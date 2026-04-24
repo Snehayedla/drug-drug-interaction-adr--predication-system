@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Patient Dashboard - ADR Predictor{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-12">
+            <h2>Welcome to Your Dashboard, {{ user.username }}!</h2>
+            <p class="text-muted">Role: {{ profile.get_role_display }}</p>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title">Total Drugs</h5>
+                    <h2 class="text-primary">{{ total_drugs }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title">ADR Types</h5>
+                    <h2 class="text-warning">{{ total_adrs }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title">Drug Interactions</h5>
+                    <h2 class="text-danger">{{ total_interactions }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title">Your Predictions</h5>
+                    <h2 class="text-success">{{ user_predictions }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Your Recent Predictions</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_predictions %}
+                        <div class="list-group">
+                            {% for prediction in recent_predictions %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ prediction.drug_names|join:", " }}</h6>
+                                    <small>Risk: {{ prediction.risk_score|floatformat:2 }}</small>
+                                </div>
+                                <p class="mb-1">{{ prediction.top_adrs|length }} ADRs identified</p>
+                                <small class="text-muted">{{ prediction.created_at|date:"M d, Y H:i" }}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No predictions yet. <a href="{% url 'predict' %}">Make your first prediction</a></p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <a href="{% url 'predict' %}" class="btn btn-primary btn-block mb-2">Predict ADR Risk</a>
+                    <a href="{% url 'profile' %}" class="btn btn-secondary btn-block mb-2">Update Profile</a>
+                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-block">Logout</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}Predict ADR - ADR Prediction System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h2 class="mb-4">
+                <i class="fas fa-chart-line text-primary"></i> ADR Prediction
+            </h2>
+            
+            <form method="post" id="predictionForm">
+                {% csrf_token %}
+                
+                <div class="mb-4">
+                    <label for="drugs" class="form-label">
+                        <i class="fas fa-pills"></i> Enter Drug Names or SMILES
+                    </label>
+                    <textarea 
+                        class="form-control drug-input" 
+                        id="drugs" 
+                        name="drugs" 
+                        rows="3" 
+                        placeholder="Enter drug names separated by commas (e.g., Aspirin, Ibuprofen, Paracetamol) or SMILES notation"
+                        required></textarea>
+                    <div class="form-text">
+                        You can enter drug names or SMILES notation. Separate multiple drugs with commas.
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h5><i class="fas fa-lightbulb"></i> Quick Select:</h5>
+                    <div class="d-flex flex-wrap gap-2" id="drugSuggestions">
+                        {% for drug in sample_drugs %}
+                            <button type="button" class="btn btn-outline-primary btn-sm drug-suggestion" 
+                                    data-drug="{{ drug.name }}">
+                                {{ drug.name }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg" id="predictBtn">
+                        <i class="fas fa-bolt"></i> Predict ADR Risk
+                    </button>
+                </div>
+            </form>
+            
+            <div class="mt-5" id="loading" style="display: none;">
+                <div class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <h5 class="mt-3">Analyzing drug interactions...</h5>
+                    <p>This may take a few moments as we process molecular graphs.</p>
+                </div>
+            </div>
+            
+            <div class="mt-5" id="sampleResults" style="display: none;">
+                <h4><i class="fas fa-chart-bar"></i> Sample Prediction Results</h4>
+                <div class="card p-3">
+                    <h5>Aspirin + Ibuprofen Interaction</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Top ADR Predictions:</h6>
+                            <ul class="list-group">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Gastrointestinal
+                                    <span class="badge risk-high rounded-pill">High Risk</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Renal
+                                    <span class="badge risk-medium rounded-pill">Medium Risk</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Cardiovascular
+                                    <span class="badge risk-medium rounded-pill">Medium Risk</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Risk Summary:</h6>
+                            <div class="chart-container">
+                                <canvas id="sampleChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Drug suggestion buttons
+    document.querySelectorAll('.drug-suggestion').forEach(button => {
+        button.addEventListener('click', function() {
+            const drugName = this.getAttribute('data-drug');
+            const textarea = document.getElementById('drugs');
+            const currentValue = textarea.value.trim();
+            
+            if (currentValue) {
+                textarea.value = currentValue + ', ' + drugName;
+            } else {
+                textarea.value = drugName;
+            }
+        });
+    });
+    
+    // Form submission
+    document.getElementById('predictionForm').addEventListener('submit', function(e) {
+        const predictBtn = document.getElementById('predictBtn');
+        const loadingDiv = document.getElementById('loading');
+        
+        // Show loading animation
+        predictBtn.disabled = true;
+        predictBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        loadingDiv.style.display = 'block';
+        
+        // Show sample results after 2 seconds (for demo)
+        setTimeout(() => {
+            document.getElementById('sampleResults').style.display = 'block';
+            
+            // Create sample chart
+            const ctx = document.getElementById('sampleChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Low Risk', 'Medium Risk', 'High Risk', 'Critical Risk'],
+                    datasets: [{
+                        data: [30, 40, 20, 10],
+                        backgroundColor: [
+                            '#28a745',
+                            '#ffc107',
+                            '#fd7e14',
+                            '#dc3545'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }, 2000);
+    });
+    
+    // Auto-complete functionality
+    document.getElementById('drugs').addEventListener('input', function() {
+        const query = this.value;
+        if (query.length > 2) {
+            // In a real implementation, this would fetch from API
+            console.log('Searching for:', query);
+        }
+    });
+</script>
+{% endblock %}

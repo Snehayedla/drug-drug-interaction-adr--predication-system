@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - ADR Prediction System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <!-- Profile Card -->
+        <div class="card p-4">
+            <div class="text-center mb-4">
+                <div class="avatar mb-3">
+                    <i class="fas fa-user-circle fa-5x text-primary"></i>
+                </div>
+                <h3>{{ user.username }}</h3>
+                <p class="text-muted">{{ user.email|default:"No email set" }}</p>
+                <span class="badge bg-primary p-2">
+                    <i class="fas fa-user-tag"></i> {{ profile.get_role_display }}
+                </span>
+            </div>
+            
+            <div class="list-group">
+                <div class="list-group-item">
+                    <i class="fas fa-calendar-alt text-primary me-2"></i>
+                    <strong>Member Since:</strong> 
+                    {{ user.date_joined|date:"F d, Y" }}
+                </div>
+                
+                {% if profile.specialization %}
+                <div class="list-group-item">
+                    <i class="fas fa-graduation-cap text-primary me-2"></i>
+                    <strong>Specialization:</strong> 
+                    {{ profile.specialization }}
+                </div>
+                {% endif %}
+                
+                {% if profile.institution %}
+                <div class="list-group-item">
+                    <i class="fas fa-university text-primary me-2"></i>
+                    <strong>Institution:</strong> 
+                    {{ profile.institution }}
+                </div>
+                {% endif %}
+                
+                {% if profile.phone %}
+                <div class="list-group-item">
+                    <i class="fas fa-phone text-primary me-2"></i>
+                    <strong>Phone:</strong> 
+                    {{ profile.phone }}
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="d-grid mt-4">
+                <button class="btn btn-outline-primary" onclick="editProfile()">
+                    <i class="fas fa-edit"></i> Edit Profile
+                </button>
+            </div>
+        </div>
+        
+        <!-- Account Stats -->
+        <div class="card p-4 mt-4">
+            <h5 class="mb-4">
+                <i class="fas fa-chart-bar text-primary"></i> Account Statistics
+            </h5>
+            
+            <div class="row text-center">
+                <div class="col-6">
+                    <div class="display-6 fw-bold text-primary">{{ predictions|length }}</div>
+                    <small class="text-muted">Total Predictions</small>
+                </div>
+                <div class="col-6">
+                    <div class="display-6 fw-bold text-success">
+                        {% if predictions %}
+                            {{ predictions.0.risk_score|floatformat:2 }}
+                        {% else %}
+                            0.00
+                        {% endif %}
+                    </div>
+                    <small class="text-muted">Avg Risk Score</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <!-- Prediction History -->
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4>
+                    <i class="fas fa-history text-primary"></i> Prediction History
+                </h4>
+                <a href="{% url 'predict' %}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus"></i> New Prediction
+                </a>
+            </div>
+            
+            {% if predictions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Drugs</th>
+                                <th>Risk Score</th>
+                                <th>Top ADR</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prediction in predictions %}
+                            <tr>
+                                <td>{{ prediction.created_at|date:"M d, Y" }}</td>
+                                <td>
+                                    <small>
+                                        {% for drug in prediction.drug_names|slice:":2" %}
+                                            {{ drug }}{% if not forloop.last %}, {% endif %}
+                                        {% endfor %}
+                                        {% if prediction.drug_names|length > 2 %}...{% endif %}
+                                    </small>
+                                </td>
+                                <td>
+                                    <span class="badge 
+                                        {% if prediction.risk_score < 0.3 %}risk-low
+                                        {% elif prediction.risk_score < 0.6 %}risk-medium
+                                        {% elif prediction.risk_score < 0.8 %}risk-high
+                                        {% else %}risk-critical{% endif %}">
+                                        {{ prediction.risk_score|floatformat:2 }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if prediction.top_adrs %}
+                                        <small>{{ prediction.top_adrs.0.type|slice:":20" }}...</small>
+                                    {% else %}
+                                        <small class="text-muted">N/A</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-info" 
+                                            onclick="viewPrediction('{{ prediction.id }}')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-success" 
+                                            onclick="downloadReport('{{ prediction.id }}')">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <nav>
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item disabled">
+                                <a class="page-link" href="#">Previous</a>
+                            </li>
+                            <li class="page-item active">
+                                <a class="page-link" href="#">1</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">2</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">3</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-chart-line fa-4x text-muted mb-3"></i>
+                    <h5 class="text-muted">No predictions yet</h5>
+                    <p class="text-muted">Start by making your first prediction</p>
+                    <a href="{% url 'predict' %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Make First Prediction
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Risk Analysis -->
+        <div class="card p-4 mt-4">
+            <h4 class="mb-4">
+                <i class="fas fa-chart-pie text-primary"></i> Risk Distribution
+            </h4>
+            
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="chart-container">
+                        <canvas id="riskDistributionChart"></canvas>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="list-group">
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            Low Risk Predictions
+                            <span class="badge risk-low rounded-pill">12</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            Medium Risk Predictions
+                            <span class="badge risk-medium rounded-pill">8</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            High Risk Predictions
+                            <span class="badge risk-high rounded-pill">3</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            Critical Risk Predictions
+                            <span class="badge risk-critical rounded-pill">1</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Account Settings -->
+        <div class="card p-4 mt-4">
+            <h4 class="mb-4">
+                <i class="fas fa-cog text-primary"></i> Account Settings
+            </h4>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <div class="card p-3 text-center">
+                        <i class="fas fa-bell fa-2x text-primary mb-2"></i>
+                        <h6>Notifications</h6>
+                        <p class="text-muted small">Manage email alerts</p>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="notificationsSwitch" checked>
+                            <label class="form-check-label" for="notificationsSwitch">Enabled</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card p-3 text-center">
+                        <i class="fas fa-shield-alt fa-2x text-primary mb-2"></i>
+                        <h6>Privacy</h6>
+                        <p class="text-muted small">Data sharing preferences</p>
+                        <button class="btn btn-outline-primary btn-sm" onclick="showPrivacySettings()">
+                            Configure
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card p-3 text-center">
+                        <i class="fas fa-file-export fa-2x text-primary mb-2"></i>
+                        <h6>Data Export</h6>
+                        <p class="text-muted small">Download your data</p>
+                        <button class="btn btn-outline-success btn-sm" onclick="exportData()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card p-3 text-center">
+                        <i class="fas fa-trash-alt fa-2x text-danger mb-2"></i>
+                        <h6>Account Deletion</h6>
+                        <p class="text-muted small">Permanently delete account</p>
+                        <button class="btn btn-outline-danger btn-sm" onclick="confirmDelete()">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Risk Distribution Chart
+        const ctx = document.getElementById('riskDistributionChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'polarArea',
+            data: {
+                labels: ['Low Risk', 'Medium Risk', 'High Risk', 'Critical Risk'],
+                datasets: [{
+                    data: [12, 8, 3, 1],
+                    backgroundColor: [
+                        'rgba(40, 167, 69, 0.7)',
+                        'rgba(255, 193, 7, 0.7)',
+                        'rgba(253, 126, 20, 0.7)',
+                        'rgba(220, 53, 69, 0.7)'
+                    ],
+                    borderColor: [
+                        '#28a745',
+                        '#ffc107',
+                        '#fd7e14',
+                        '#dc3545'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'right'
+                    }
+                }
+            }
+        });
+    });
+    
+    function editProfile() {
+        alert('Profile editing functionality would open here.');
+    }
+    
+    function viewPrediction(predictionId) {
+        alert('Viewing prediction: ' + predictionId);
+    }
+    
+    function downloadReport(predictionId) {
+        alert('Downloading report for prediction: ' + predictionId);
+    }
+    
+    function showPrivacySettings() {
+        alert('Privacy settings would open here.');
+    }
+    
+    function exportData() {
+        alert('Data export would start here.');
+    }
+    
+    function confirmDelete() {
+        if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+            alert('Account deletion process would start here.');
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Predict ADR Risk - ADR Predictor{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h3>Predict Adverse Drug Reactions</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'predict' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="drug1" class="form-label">Drug 1</label>
+                        <input type="text" class="form-control" id="drug1" name="drugs[]" placeholder="Enter drug name (e.g., Aspirin)" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="drug2" class="form-label">Drug 2</label>
+                        <input type="text" class="form-control" id="drug2" name="drugs[]" placeholder="Enter drug name (e.g., Ibuprofen)" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="drug3" class="form-label">Drug 3 (Optional)</label>
+                        <input type="text" class="form-control" id="drug3" name="drugs[]" placeholder="Enter additional drug name">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg">Predict ADR Risk</button>
+                </form>
+
+                <div class="mt-4">
+                    <h5>Available Drugs:</h5>
+                    <div class="row">
+                        {% for drug in sample_drugs %}
+                        <div class="col-md-4 mb-2">
+                            <span class="badge bg-secondary">{{ drug.name }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <p class="text-muted mt-2">You can also use common drug names like: Aspirin, Ibuprofen, Paracetamol, Metformin, Atorvastatin</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

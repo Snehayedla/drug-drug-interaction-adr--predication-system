@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+
+{% block title %}Prediction Results - ADR Prediction System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="fas fa-chart-line text-primary"></i> Prediction Results
+                </h2>
+                <a href="{% url 'predict' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-redo"></i> New Prediction
+                </a>
+            </div>
+            
+            <!-- Drug Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-pills"></i> Drugs Analyzed</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for drug in drugs %}
+                        <div class="col-md-3">
+                            <div class="card text-center p-3">
+                                <i class="fas fa-capsules fa-2x text-primary mb-2"></i>
+                                <h6>{{ drug }}</h6>
+                                <small class="text-muted">Drug {{ forloop.counter }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Overall Risk Score -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Overall Risk Assessment</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="text-center">
+                                {% with risk_score=prediction.overall_risk %}
+                                <div class="display-1 fw-bold 
+                                    {% if risk_score < 0.3 %}text-success
+                                    {% elif risk_score < 0.6 %}text-warning
+                                    {% elif risk_score < 0.8 %}text-danger
+                                    {% else %}text-danger{% endif %}">
+                                    {{ risk_score|floatformat:2 }}
+                                </div>
+                                {% endwith %}
+                                <h5>Risk Score</h5>
+                                <p class="text-muted">0 = No Risk, 1 = Maximum Risk</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="chart-container">
+                                <canvas id="riskChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Top ADR Predictions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-clipboard-list"></i> Top ADR Predictions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ADR Type</th>
+                                    <th>Risk Score</th>
+                                    <th>Risk Level</th>
+                                    <th>Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for adr in prediction.top_adrs %}
+                                <tr>
+                                    <td>
+                                        {% if adr.risk_level == 'Critical' %}
+                                        <i class="fas fa-skull-crossbones text-danger"></i>
+                                        {% elif adr.risk_level == 'High' %}
+                                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                                        {% elif adr.risk_level == 'Medium' %}
+                                        <i class="fas fa-exclamation-circle text-info"></i>
+                                        {% else %}
+                                        <i class="fas fa-info-circle text-success"></i>
+                                        {% endif %}
+                                        {{ adr.type }}
+                                    </td>
+                                    <td>{{ adr.score|floatformat:3 }}</td>
+                                    <td>
+                                        <span class="badge rounded-pill 
+                                            {% if adr.risk_level == 'Critical' %}bg-danger
+                                            {% elif adr.risk_level == 'High' %}bg-warning
+                                            {% elif adr.risk_level == 'Medium' %}bg-info
+                                            {% else %}bg-success{% endif %}">
+                                            {{ adr.risk_level }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% with adr_score=adr.score %}
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar 
+                                                {% if adr_score > 0.8 %}bg-danger
+                                                {% elif adr_score > 0.6 %}bg-warning
+                                                {% elif adr_score > 0.4 %}bg-info
+                                                {% else %}bg-success{% endif %}" 
+                                                role="progressbar" 
+                                                style="width: {{ adr_score|floatformat:0 }}%"
+                                                aria-valuenow="{{ adr_score|floatformat:0 }}" 
+                                                aria-valuemin="0" 
+                                                aria-valuemax="100">
+                                                {{ adr_score|floatformat:1 }}%
+                                            </div>
+                                        </div>
+                                        {% endwith %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Risk Distribution -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-pie"></i> Risk Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="chart-container">
+                                <canvas id="distributionChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="list-group">
+                                {% for key, value in prediction.risk_summary.items %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ key|title }} Risk
+                                    <span class="badge 
+                                        {% if key == 'critical_risk' %}bg-danger
+                                        {% elif key == 'high_risk' %}bg-warning
+                                        {% elif key == 'medium_risk' %}bg-info
+                                        {% else %}bg-success{% endif %} rounded-pill">
+                                        {{ value }}
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-stethoscope"></i> Recommendations</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-shield-alt text-success"></i> Safety Measures:</h6>
+                            <ul>
+                                <li>Monitor for gastrointestinal symptoms</li>
+                                <li>Regular kidney function tests recommended</li>
+                                <li>Watch for signs of bleeding</li>
+                                <li>Consider dose adjustment under medical supervision</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-user-md text-primary"></i> Medical Advice:</h6>
+                            <ul>
+                                <li>Consult with healthcare provider before combining medications</li>
+                                <li>Report any unusual symptoms immediately</li>
+                                <li>Regular follow-up appointments recommended</li>
+                                <li>Consider alternative medications with lower interaction risk</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle"></i> 
+                        <strong>Disclaimer:</strong> This prediction is based on computational models and should not replace professional medical advice. Always consult with a healthcare provider.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{% url 'predict' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-redo"></i> New Prediction
+                </a>
+                <div>
+                    <button class="btn btn-success" onclick="window.print()">
+                        <i class="fas fa-print"></i> Print Report
+                    </button>
+                    <button class="btn btn-info" id="downloadReport">
+                        <i class="fas fa-download"></i> Download PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="chartData" type="application/json">
+{
+    "adrTypes": [
+        {% for adr in prediction.top_adrs %}
+        "{{ adr.type|escapejs }}"{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ],
+    "adrScores": [
+        {% for adr in prediction.top_adrs %}
+        {{ adr.score|floatformat:3 }}{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ],
+    "adrColors": [
+        {% for adr in prediction.top_adrs %}
+        "{% if adr.risk_level == "Critical" %}#dc3545{% elif adr.risk_level == "High" %}#fd7e14{% elif adr.risk_level == "Medium" %}#ffc107{% else %}#28a745{% endif %}"{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ]
+}
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Risk Chart - Use doughnut chart instead of gauge
+        const riskCtx = document.getElementById('riskChart').getContext('2d');
+        const riskScore = parseFloat('{{ prediction.overall_risk|floatformat:2 }}');
+        
+        new Chart(riskCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Risk', 'Remaining'],
+                datasets: [{
+                    data: [riskScore, Math.max(0, 1 - riskScore)],
+                    backgroundColor: [
+                        riskScore < 0.3 ? '#28a745' : 
+                        riskScore < 0.6 ? '#ffc107' : 
+                        riskScore < 0.8 ? '#fd7e14' : '#dc3545',
+                        '#e9ecef'
+                    ],
+                    borderColor: [
+                        riskScore < 0.3 ? '#28a745' : 
+                        riskScore < 0.6 ? '#ffc107' : 
+                        riskScore < 0.8 ? '#fd7e14' : '#dc3545',
+                        '#dee2e6'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + (context.raw * 100).toFixed(1) + '%';
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+        
+        // Distribution Chart
+        const distCtx = document.getElementById('distributionChart').getContext('2d');
+        
+        // Prepare data from Django template - using JSON data attribute
+        const chartDataElement = document.getElementById('chartData');
+        let adrTypes = [];
+        let adrScores = [];
+        let adrColors = [];
+        
+        if (chartDataElement) {
+            const data = JSON.parse(chartDataElement.textContent);
+            adrTypes = data.adrTypes || [];
+            adrScores = data.adrScores || [];
+            adrColors = data.adrColors || [];
+        }
+        
+        new Chart(distCtx, {
+            type: 'bar',
+            data: {
+                labels: adrTypes,
+                datasets: [{
+                    label: 'Risk Score',
+                    data: adrScores,
+                    backgroundColor: adrColors,
+                    borderColor: adrColors.map(color => color.replace('0.8', '1')),
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 1,
+                        title: {
+                            display: true,
+                            text: 'Risk Score'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'ADR Type'
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Download report button
+        document.getElementById('downloadReport').addEventListener('click', function() {
+            alert('PDF download functionality would be implemented in production.');
+        });
+    });
+</script>
+
+{% endblock %}

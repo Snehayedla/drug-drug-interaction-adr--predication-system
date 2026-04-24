@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - ADR Prediction System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>
+                    <i class="fas fa-tachometer-alt text-primary"></i> Dashboard
+                </h2>
+                <div class="badge bg-primary p-2">
+                    <i class="fas fa-user"></i> {{ profile.get_role_display }}
+                </div>
+            </div>
+            
+            <p class="lead">Welcome back, {{ user.username }}! Here's your activity overview.</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Statistics Cards -->
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-number">{{ total_drugs }}</div>
+            <div class="stat-label">Drugs in Database</div>
+            <i class="fas fa-pills fa-2x text-primary mt-3"></i>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-number">{{ total_adrs }}</div>
+            <div class="stat-label">ADR Types</div>
+            <i class="fas fa-exclamation-triangle fa-2x text-warning mt-3"></i>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-number">{{ total_interactions }}</div>
+            <div class="stat-label">Known Interactions</div>
+            <i class="fas fa-exchange-alt fa-2x text-info mt-3"></i>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-number">{{ user_predictions }}</div>
+            <div class="stat-label">Your Predictions</div>
+            <i class="fas fa-chart-line fa-2x text-success mt-3"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- Quick Actions -->
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h4 class="mb-4">
+                <i class="fas fa-bolt text-primary"></i> Quick Actions
+            </h4>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <a href="{% url 'predict' %}" class="card text-center p-4 action-card">
+                        <i class="fas fa-chart-line fa-3x text-primary mb-3"></i>
+                        <h5>New Prediction</h5>
+                        <p class="text-muted">Predict ADR risk for drug combinations</p>
+                    </a>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <a href="{% url 'profile' %}" class="card text-center p-4 action-card">
+                        <i class="fas fa-user fa-3x text-primary mb-3"></i>
+                        <h5>View Profile</h5>
+                        <p class="text-muted">Update your profile and settings</p>
+                    </a>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card text-center p-4 action-card" onclick="showDrugSearch()">
+                        <i class="fas fa-search fa-3x text-primary mb-3"></i>
+                        <h5>Drug Search</h5>
+                        <p class="text-muted">Search drug database</p>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="card text-center p-4 action-card" onclick="showReports()">
+                        <i class="fas fa-file-alt fa-3x text-primary mb-3"></i>
+                        <h5>Generate Reports</h5>
+                        <p class="text-muted">Create detailed analysis reports</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h4 class="mb-4">
+                <i class="fas fa-history text-primary"></i> Recent Predictions
+            </h4>
+            
+            {% if recent_predictions %}
+                <div class="list-group">
+                    {% for prediction in recent_predictions %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1">
+                                <i class="fas fa-prescription-bottle-alt"></i> 
+                                {{ prediction.drug_names|length }} drugs
+                            </h6>
+                            <small class="text-muted">{{ prediction.created_at|date:"M d" }}</small>
+                        </div>
+                        <p class="mb-1">
+                            Risk: 
+                            <span class="badge 
+                                {% if prediction.risk_score < 0.3 %}risk-low
+                                {% elif prediction.risk_score < 0.6 %}risk-medium
+                                {% elif prediction.risk_score < 0.8 %}risk-high
+                                {% else %}risk-critical{% endif %}">
+                                {{ prediction.risk_score|floatformat:2 }}
+                            </span>
+                        </p>
+                        <small class="text-muted">
+                            {% for drug in prediction.drug_names|slice:":3" %}
+                                {{ drug }}{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                            {% if prediction.drug_names|length > 3 %}...{% endif %}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No predictions yet</p>
+                    <a href="{% url 'predict' %}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus"></i> Make First Prediction
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- System Status -->
+    <div class="col-md-12">
+        <div class="card p-4">
+            <h4 class="mb-4">
+                <i class="fas fa-server text-primary"></i> System Status
+            </h4>
+            
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card p-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-brain fa-2x text-success"></i>
+                        </div>
+                        <h6>GNN Model</h6>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-success" style="width: 95%"></div>
+                        </div>
+                        <small class="text-muted">95% Operational</small>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card p-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-database fa-2x text-info"></i>
+                        </div>
+                        <h6>Database</h6>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-info" style="width: 100%"></div>
+                        </div>
+                        <small class="text-muted">100% Operational</small>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card p-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-chart-line fa-2x text-warning"></i>
+                        </div>
+                        <h6>Prediction Engine</h6>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-warning" style="width: 90%"></div>
+                        </div>
+                        <small class="text-muted">90% Operational</small>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card p-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-shield-alt fa-2x text-primary"></i>
+                        </div>
+                        <h6>Security</h6>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-primary" style="width: 98%"></div>
+                        </div>
+                        <small class="text-muted">98% Operational</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .action-card {
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .action-card:hover {
+        transform: translateY(-5px);
+        border-color: #667eea;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+    }
+</style>
+
+<script>
+    function showDrugSearch() {
+        alert('Drug search functionality would open here.');
+    }
+    
+    function showReports() {
+        alert('Report generation would start here.');
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}Predict ADR - ADR Prediction System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h2 class="mb-4">
+                <i class="fas fa-chart-line text-primary"></i> Simple ADR Prediction
+            </h2>
+            
+            <p class="text-muted mb-4">
+                Enter your medications to check for potential side effects. Keep it simple!
+            </p>
+            
+            <form method="post" id="predictionForm">
+                {% csrf_token %}
+                
+                <!-- Simple Drug Input -->
+                <div class="mb-4">
+                    <label for="drugs" class="form-label">
+                        <i class="fas fa-pills"></i> Your Medications
+                    </label>
+                    <input 
+                        type="text" 
+                        class="form-control drug-input" 
+                        id="drugs" 
+                        name="drugs" 
+                        placeholder="e.g., Aspirin, Ibuprofen"
+                        required>
+                    <div class="form-text">
+                        Enter drug names separated by commas
+                    </div>
+                </div>
+                
+                <!-- Optional Basic Info -->
+                <div class="accordion mb-4" id="optionalInfo">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOptional">
+                                <i class="fas fa-user-circle me-2"></i> Optional Information (for better accuracy)
+                            </button>
+                        </h2>
+                        <div id="collapseOptional" class="accordion-collapse collapse" data-bs-parent="#optionalInfo">
+                            <div class="accordion-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="age" class="form-label">Age</label>
+                                        <input type="number" class="form-control" id="age" name="age" min="1" max="120">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="gender" class="form-label">Gender</label>
+                                        <select class="form-select" id="gender" name="gender">
+                                            <option value="">Select...</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Drug Suggestions -->
+                <div class="mb-4">
+                    <h6><i class="fas fa-lightbulb"></i> Common Medications:</h6>
+                    <div class="d-flex flex-wrap gap-2" id="drugSuggestions">
+                        {% for drug in sample_drugs|slice:":8" %}
+                            <button type="button" class="btn btn-outline-primary btn-sm drug-suggestion" 
+                                    data-drug="{{ drug.name }}">
+                                {{ drug.name }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg" id="predictBtn">
+                        <i class="fas fa-shield-alt"></i> Check for Side Effects
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Loading Indicator -->
+            <div class="mt-5" id="loading" style="display: none;">
+                <div class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <h5 class="mt-3">Analyzing your medications...</h5>
+                    <p>Checking for potential interactions and side effects.</p>
+                </div>
+            </div>
+            
+            <!-- Simple Instructions -->
+            <div class="mt-4 alert alert-info">
+                <h6><i class="fas fa-info-circle"></i> How it works:</h6>
+                <ol class="mb-0">
+                    <li>Enter your medication names</li>
+                    <li>Click "Check for Side Effects"</li>
+                    <li>Get instant risk assessment</li>
+                    <li>Consult your doctor with results</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Drug suggestion buttons
+    document.querySelectorAll('.drug-suggestion').forEach(button => {
+        button.addEventListener('click', function() {
+            const drugName = this.getAttribute('data-drug');
+            const input = document.getElementById('drugs');
+            const currentValue = input.value.trim();
+            
+            if (currentValue) {
+                input.value = currentValue + ', ' + drugName;
+            } else {
+                input.value = drugName;
+            }
+        });
+    });
+    
+    // Form submission
+    document.getElementById('predictionForm').addEventListener('submit', function(e) {
+        const predictBtn = document.getElementById('predictBtn');
+        const loadingDiv = document.getElementById('loading');
+        
+        // Show loading animation
+        predictBtn.disabled = true;
+        predictBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
+        loadingDiv.style.display = 'block';
+    });
+</script>
+{% endblock %}
